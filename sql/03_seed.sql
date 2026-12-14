@@ -1,0 +1,10 @@
+-- Основной демонстрационный набор: 20 клиентов, 30 устройств, 5 сотрудников, 10 услуг, 50 заказов, 100 позиций.
+SET search_path TO service, public;
+INSERT INTO clients(full_name,phone,email) SELECT 'Клиент '||g, '+7-900-000-'||lpad(g::text,4,'0'), 'client'||g||'@example.test' FROM generate_series(1,20) g;
+INSERT INTO employees(full_name,position_name) SELECT 'Сотрудник '||g, CASE WHEN g<=3 THEN 'Мастер' ELSE 'Приёмщик' END FROM generate_series(1,5) g;
+INSERT INTO equipment_types(type_name) VALUES ('Ноутбук'),('Смартфон'),('Планшет'),('ПК');
+INSERT INTO services(service_name,description,base_price) VALUES ('Диагностика','Первичная проверка',500),('Замена аккумулятора','Замена батареи',2500),('Чистка системы охлаждения','Профилактика',1800),('Замена дисплея','Дисплейный модуль',6500),('Установка ОС','Установка ОС',2000),('Восстановление данных','Восстановление',4000),('Замена клавиатуры','Клавиатура',2200),('Ремонт разъёма','Разъём питания',2800),('Настройка ПО','Настройка',1200),('Комплексное обслуживание','Профилактика',3500);
+INSERT INTO equipment(client_id,equipment_type_id,brand,model,serial_number) SELECT ((g-1)%19)+1,((g-1)%4)+1,(ARRAY['Lenovo','Samsung','ASUS','Apple','HP'])[((g-1)%5)+1],'Модель-'||g,'SN-'||lpad(g::text,4,'0') FROM generate_series(1,30) g;
+INSERT INTO orders(equipment_id,employee_id,created_at,due_date,completed_at,status,problem_description) SELECT ((g-1)%30)+1,((g-1)%4)+1,(CURRENT_DATE-(g%45))::timestamp,(CURRENT_DATE-(g%45)+((g%15)+1)),CASE WHEN g%6=0 THEN (CURRENT_DATE-(g%10))::timestamp ELSE NULL END,CASE WHEN g%6=0 THEN 'completed' WHEN g%7=0 THEN 'cancelled' WHEN g%5=0 THEN 'waiting_parts' WHEN g%4=0 THEN 'in_progress' WHEN g%3=0 THEN 'diagnostics' ELSE 'new' END,'Тестовое обращение №'||g FROM generate_series(1,50) g;
+INSERT INTO order_services(order_id,service_id,quantity,unit_price) SELECT o.order_id,((o.order_id+n-2)%10)+1,1+(o.order_id+n)%2,s.base_price FROM orders o CROSS JOIN generate_series(1,2) n JOIN services s ON s.service_id=((o.order_id+n-2)%10)+1;
+INSERT INTO order_status_history(order_id,old_status,new_status,changed_by) SELECT order_id,NULL,status,employee_id FROM orders;

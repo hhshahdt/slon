@@ -1,0 +1,3 @@
+-- Запускать на отдельной копии после seed. Добавляет не менее 10 000 заказов.
+INSERT INTO service.orders(equipment_id,employee_id,created_at,due_date,completed_at,status,problem_description) SELECT ((g-1)%(SELECT COUNT(*) FROM service.equipment))+1,((g-1)%(SELECT COUNT(*) FROM service.employees))+1,(CURRENT_DATE-(g%365))::timestamp,(CURRENT_DATE-(g%365)+(g%31)+1),CASE WHEN g%6=0 THEN (CURRENT_DATE-(g%20))::timestamp ELSE NULL END,CASE WHEN g%6=0 THEN 'completed' WHEN g%7=0 THEN 'cancelled' WHEN g%5=0 THEN 'waiting_parts' WHEN g%4=0 THEN 'in_progress' WHEN g%3=0 THEN 'diagnostics' ELSE 'new' END,'Нагрузочный заказ '||g FROM generate_series(1,10000) g;
+ANALYZE service.orders; SELECT COUNT(*) FROM service.orders;
